@@ -35,6 +35,7 @@
                                     @else
                                         <span class="matrix-check locked unavailable">—</span>
                                     @endif
+                                    @include('partials.entered-by', ['entryTask' => $task?->status === 'COMPLETED' ? $task : null])
                                 </td>
                                 @elseif($platform->label === 'DNA')
                                     @php($bundlePlatforms = $groupPlatforms->filter(fn ($item) => in_array($item->label, $sejourBundleLabels)))
@@ -51,6 +52,7 @@
                                             @php($bundleNoteTask = $bundleTasks->first(fn ($item) => $item->agent_note))
                                             @if($bundleNoteTask)<span class="agent-note-btn has-note readonly" title="{{ $bundleNoteTask->agent_note }} — {{ $bundleNoteTask->noteAuthor?->name }}">&#128221;</span>@endif
                                         @endif
+                                        @include('partials.entered-by', ['entryTask' => $bundleCompleted ? $bundleTasks->sortByDesc('completed_at')->first() : null])
                                     </td>
                                 @endif
                             @endforeach
@@ -71,7 +73,7 @@
 @endsection
 
 @push('scripts')
-<style>.employee-check .agent-note-btn{display:inline-flex;vertical-align:middle;margin-left:4px;border:0;background:none;padding:2px;font-size:13px;line-height:1;cursor:pointer;opacity:.28;filter:grayscale(1)}.employee-check form{display:inline-block;vertical-align:middle}.employee-check .agent-note-btn:hover{opacity:.7}.employee-check .agent-note-btn.has-note{opacity:1;filter:none}.employee-check .agent-note-btn.readonly{cursor:help}.note-modal{max-width:460px}.note-modal textarea{width:100%;box-sizing:border-box;margin-top:10px;padding:10px;border:1px solid #d6e0eb;border-radius:8px;font:14px 'DM Sans';resize:vertical}.note-modal-actions{display:flex;justify-content:space-between;align-items:center;margin-top:12px}.note-clear{border:0;background:none;color:#b44747;font:700 13px 'DM Sans';cursor:pointer}</style>
+<style>.employee-check .entered-by{display:block;margin-top:3px;color:#8290a4;font-size:10px;font-weight:600;line-height:1.1;white-space:nowrap;cursor:help}.employee-check .entered-by.is-me{color:#16877c}.employee-check .agent-note-btn{display:inline-flex;vertical-align:middle;margin-left:4px;border:0;background:none;padding:2px;font-size:13px;line-height:1;cursor:pointer;opacity:.28;filter:grayscale(1)}.employee-check form{display:inline-block;vertical-align:middle}.employee-check .agent-note-btn:hover{opacity:.7}.employee-check .agent-note-btn.has-note{opacity:1;filter:none}.employee-check .agent-note-btn.readonly{cursor:help}.note-modal{max-width:460px}.note-modal textarea{width:100%;box-sizing:border-box;margin-top:10px;padding:10px;border:1px solid #d6e0eb;border-radius:8px;font:14px 'DM Sans';resize:vertical}.note-modal-actions{display:flex;justify-content:space-between;align-items:center;margin-top:12px}.note-clear{border:0;background:none;color:#b44747;font:700 13px 'DM Sans';cursor:pointer}</style>
 <script>
 (() => {
   const noteModal = document.querySelector('[data-note-modal]');

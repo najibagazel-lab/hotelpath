@@ -115,7 +115,7 @@ class DashboardController extends Controller
         $selectedPlatformId = $selectedPlatform?->id;
 
         // Use the same active-period rule as Contract receipt follow-up.
-        $contracts = Contract::with(['hotel', 'season', 'tasks.platform'])
+        $contracts = Contract::with(['hotel', 'season', 'tasks.platform', 'tasks.completer', 'tasks.noteAuthor'])
             ->where('purchase_contract_received', true)
             ->whereHas('season', fn ($season) => $season->current())
             ->whereHas('tasks', function ($task) use ($taskStatus, $selectedPlatformId, $defaultPlatformGroup, $visiblePlatformIds) {

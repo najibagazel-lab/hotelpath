@@ -35,7 +35,7 @@
                                     @else
                                         <span class="matrix-check locked unavailable">—</span>
                                     @endif
-                                    @include('partials.entered-by', ['entryTask' => $task?->status === 'COMPLETED' ? $task : null])
+                                    @include('partials.entered-by', ['entryTask' => $allowed && $task->status === 'COMPLETED' ? $task : null])
                                 </td>
                                 @elseif($platform->label === 'DNA')
                                     @php($bundlePlatforms = $groupPlatforms->filter(fn ($item) => in_array($item->label, $sejourBundleLabels)))
@@ -52,7 +52,7 @@
                                             @php($bundleNoteTask = $bundleTasks->first(fn ($item) => $item->agent_note))
                                             @if($bundleNoteTask)<span class="agent-note-btn has-note readonly" title="{{ $bundleNoteTask->agent_note }} — {{ $bundleNoteTask->noteAuthor?->name }}">&#128221;</span>@endif
                                         @endif
-                                        @include('partials.entered-by', ['entryTask' => $bundleCompleted ? $bundleTasks->sortByDesc('completed_at')->first() : null])
+                                        @include('partials.entered-by', ['entryTask' => $bundleAllowed && $bundleCompleted ? $bundleTasks->sortByDesc('completed_at')->first() : null])
                                     </td>
                                 @endif
                             @endforeach

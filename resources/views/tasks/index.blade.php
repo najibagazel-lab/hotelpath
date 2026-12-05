@@ -28,8 +28,10 @@
                                 <td class="employee-check" data-platform-group="{{ $group }}">
                                     @if($task && $allowed)
                                         <form method="POST" action="{{ route('tasks.update', $task) }}">@csrf @method('PATCH')<input type="hidden" name="status" value="{{ $task->status === 'COMPLETED' ? 'PENDING' : 'COMPLETED' }}"><input type="hidden" name="hotel" class="task-filter-context" value="{{ request('hotel') }}"><input type="hidden" name="platform_group" class="task-platform-context" value="{{ $defaultPlatformGroup }}"><input type="hidden" name="task_status" value="{{ $taskStatus }}"><input type="hidden" name="platform_id" value="{{ $selectedPlatformId }}"><button class="matrix-check {{ $task->status === 'COMPLETED' ? 'checked' : '' }}" aria-label="Update {{ $platform->name }}">{{ $task->status === 'COMPLETED' ? '✓' : '' }}</button></form>
+                                        <button type="button" class="agent-note-btn {{ $task->agent_note ? 'has-note' : '' }}" data-note-action="{{ route('tasks.note.update', $task) }}" data-note-text="{{ $task->agent_note }}" data-note-title="{{ $contract->hotel->name }} · {{ $platform->label }}" data-note-bundle="0" title="{{ $task->agent_note ? $task->agent_note.' — '.($task->noteAuthor?->name ?? '') : 'Add a note' }}" aria-label="Agent note">&#128221;</button>
                                     @elseif($task)
                                         <span class="matrix-check locked {{ $task->status === 'COMPLETED' ? 'checked' : '' }}">{{ $task->status === 'COMPLETED' ? '✓' : '' }}</span>
+                                        @if($task->agent_note)<span class="agent-note-btn has-note readonly" title="{{ $task->agent_note }} — {{ $task->noteAuthor?->name }}">&#128221;</span>@endif
                                     @else
                                         <span class="matrix-check locked unavailable">—</span>
                                     @endif
@@ -42,9 +44,12 @@
                                     <td class="employee-check sejour-bundle-check" data-platform-group="SEJOUR" colspan="{{ count($sejourBundleLabels) }}">
                                         @if($bundleAllowed)
                                             @php($dnaTask = $bundleTasks->firstWhere('platform_id', $bundlePlatforms->firstWhere('label', 'DNA')->id))
-                                            <form method="POST" action="{{ route('tasks.sejour-bundle.update', $dnaTask) }}">@csrf @method('PATCH')<input type="hidden" name="hotel" class="task-filter-context" value="{{ request('hotel') }}"><input type="hidden" name="platform_group" class="task-platform-context" value="{{ $defaultPlatformGroup }}"><input type="hidden" name="task_status" value="{{ $taskStatus }}"><input type="hidden" name="platform_id" value="{{ $selectedPlatformId }}"><button class="matrix-check {{ $bundleCompleted ? 'checked' : '' }}" aria-label="Update DNA, JMT, PEAK, SUN and SUNQUEST together">{{ $bundleCompleted ? 'âœ“' : '' }}</button></form>
+                                            <form method="POST" action="{{ route('tasks.sejour-bundle.update', $dnaTask) }}">@csrf @method('PATCH')<input type="hidden" name="hotel" class="task-filter-context" value="{{ request('hotel') }}"><input type="hidden" name="platform_group" class="task-platform-context" value="{{ $defaultPlatformGroup }}"><input type="hidden" name="task_status" value="{{ $taskStatus }}"><input type="hidden" name="platform_id" value="{{ $selectedPlatformId }}"><button class="matrix-check {{ $bundleCompleted ? 'checked' : '' }}" aria-label="Update DNA, JMT, PEAK, SUN and SUNQUEST together">{{ $bundleCompleted ? '✓' : '' }}</button></form>
+                                            <button type="button" class="agent-note-btn {{ $dnaTask->agent_note ? 'has-note' : '' }}" data-note-action="{{ route('tasks.note.update', $dnaTask) }}" data-note-text="{{ $dnaTask->agent_note }}" data-note-title="{{ $contract->hotel->name }} · Sejour DNA / JMT / PEAK / SUN / SQ" data-note-bundle="1" title="{{ $dnaTask->agent_note ? $dnaTask->agent_note.' — '.($dnaTask->noteAuthor?->name ?? '') : 'Add a note' }}" aria-label="Agent note">&#128221;</button>
                                         @else
-                                            <span class="matrix-check locked {{ $bundleCompleted ? 'checked' : '' }}">{{ $bundleCompleted ? 'âœ“' : '' }}</span>
+                                            <span class="matrix-check locked {{ $bundleCompleted ? 'checked' : '' }}">{{ $bundleCompleted ? '✓' : '' }}</span>
+                                            @php($bundleNoteTask = $bundleTasks->first(fn ($item) => $item->agent_note))
+                                            @if($bundleNoteTask)<span class="agent-note-btn has-note readonly" title="{{ $bundleNoteTask->agent_note }} — {{ $bundleNoteTask->noteAuthor?->name }}">&#128221;</span>@endif
                                         @endif
                                     </td>
                                 @endif
@@ -62,9 +67,31 @@
 
 <div class="hotel-modal" data-hotel-modal aria-hidden="true"><div class="modal-card"><button type="button" class="modal-close" data-close-hotel aria-label="Close">×</button><h2>Add hotel</h2><form method="POST" action="{{ route('contracts.store') }}">@csrf<div class="modal-grid"><label>Existing hotel<select name="hotel_id"><option value="">Select existing hotel</option>@foreach($hotels as $hotel)<option value="{{ $hotel->id }}">{{ $hotel->name }}</option>@endforeach</select></label><label>New hotel name<input name="hotel_name" placeholder="e.g. Iberostar Selection"></label><label>Season<div class="inline-season"><select name="season_names[]" required><option value="">Select season</option>@foreach($seasons as $season)<option value="{{ $season->name }}">{{ $season->name }}</option>@endforeach</select><button type="button" data-add-season>+</button></div></label><label>Received date<input name="received_date" type="date" value="{{ now()->format('Y-m-d') }}" required></label></div><button class="button" type="submit">Add hotel</button></form></div></div>
 <div class="hotel-modal" data-delete-modal aria-hidden="true"><div class="modal-card delete-modal"><button type="button" class="modal-close" data-close-delete aria-label="Close">×</button><h2>Delete hotel contract</h2><p class="muted">Choose the hotel and season to remove.</p><div class="delete-list">@foreach($contracts as $contract)<div><span><b>{{ $contract->hotel->name }}</b><small>{{ $contract->season->name }}</small></span><form method="POST" action="{{ route('contracts.destroy', $contract) }}" onsubmit="return confirm('Delete this hotel contract?')">@csrf @method('DELETE')<button class="trash-button" title="Delete">Delete</button></form></div>@endforeach</div></div></div>
+<div class="hotel-modal" data-note-modal aria-hidden="true"><div class="modal-card note-modal"><button type="button" class="modal-close" data-close-note aria-label="Close">×</button><h2>Agent note</h2><p class="muted" data-note-modal-title></p><form method="POST" data-note-form>@csrf @method('PATCH')<input type="hidden" name="sejour_bundle" value="0" data-note-bundle-input><input type="hidden" name="hotel" class="task-filter-context" value="{{ request('hotel') }}"><input type="hidden" name="platform_group" class="task-platform-context" value="{{ $defaultPlatformGroup }}"><input type="hidden" name="task_status" value="{{ $taskStatus }}"><input type="hidden" name="platform_id" value="{{ $selectedPlatformId }}"><textarea name="agent_note" rows="4" maxlength="500" placeholder="e.g. Contract not created on the platform yet, cannot be entered." data-note-textarea></textarea><div class="note-modal-actions"><button type="button" class="note-clear" data-note-clear>Remove note</button><button class="button" type="submit">Save note</button></div></form></div></div>
 @endsection
 
 @push('scripts')
+<style>.employee-check .agent-note-btn{display:inline-flex;vertical-align:middle;margin-left:4px;border:0;background:none;padding:2px;font-size:13px;line-height:1;cursor:pointer;opacity:.28;filter:grayscale(1)}.employee-check form{display:inline-block;vertical-align:middle}.employee-check .agent-note-btn:hover{opacity:.7}.employee-check .agent-note-btn.has-note{opacity:1;filter:none}.employee-check .agent-note-btn.readonly{cursor:help}.note-modal{max-width:460px}.note-modal textarea{width:100%;box-sizing:border-box;margin-top:10px;padding:10px;border:1px solid #d6e0eb;border-radius:8px;font:14px 'DM Sans';resize:vertical}.note-modal-actions{display:flex;justify-content:space-between;align-items:center;margin-top:12px}.note-clear{border:0;background:none;color:#b44747;font:700 13px 'DM Sans';cursor:pointer}</style>
+<script>
+(() => {
+  const noteModal = document.querySelector('[data-note-modal]');
+  if (!noteModal) return;
+  const form = noteModal.querySelector('[data-note-form]');
+  const textarea = noteModal.querySelector('[data-note-textarea]');
+  const close = () => noteModal.classList.remove('open');
+  document.querySelectorAll('button.agent-note-btn[data-note-action]').forEach(button => button.addEventListener('click', () => {
+    form.action = button.dataset.noteAction;
+    textarea.value = button.dataset.noteText || '';
+    noteModal.querySelector('[data-note-bundle-input]').value = button.dataset.noteBundle;
+    noteModal.querySelector('[data-note-modal-title]').textContent = button.dataset.noteTitle;
+    noteModal.classList.add('open');
+    textarea.focus();
+  }));
+  noteModal.querySelector('[data-close-note]').addEventListener('click', close);
+  noteModal.addEventListener('click', event => { if (event.target === noteModal) close(); });
+  noteModal.querySelector('[data-note-clear]').addEventListener('click', () => { textarea.value = ''; form.submit(); });
+})();
+</script>
 <style>.task-season.season-winter b{color:#356fb5}.task-season.season-winter small{color:#5d87bd}.task-season.season-summer b,.task-season.season-summer small{color:#b44747}.task-season.season-year b{color:#16877c}.task-season.season-year small{color:#4e918a}.task-season.season-period b{color:#6d7890}.task-season.season-period small{color:#8290a4}</style>
 <style>
 .season-group-title{gap:9px;flex-wrap:wrap}.platform-tabs{display:flex;gap:8px}.platform-tabs button,.task-actions .button,.task-actions .delete-hotel-action{height:34px;border:1px solid #d6e0eb;border-radius:7px;padding:7px 14px;font:700 12px 'DM Sans';cursor:pointer}.platform-tabs button{background:#fff;color:#59708f}.platform-tabs button.active,.task-actions .button{background:#16877c;border-color:#16877c;color:#fff}.task-actions{display:flex;gap:8px}.task-actions .button{box-shadow:none}.task-actions .delete-hotel-action{background:#fff;color:#59708f}.platform-hidden{display:none!important}.task-status-filter{display:flex;gap:8px}.task-status-filter select{height:34px;min-width:126px;border:1px solid #d6e0eb;border-radius:7px;background:#fff;padding:7px 10px;color:#24324a;font:14px 'DM Sans'}.task-hotel-filter{flex:1;max-width:330px;margin-left:auto}.task-hotel-filter input{width:100%;height:34px;border:1px solid #d6e0eb;border-radius:7px;background:#fff;padding:7px 12px;color:#24324a;font:14px 'DM Sans'}

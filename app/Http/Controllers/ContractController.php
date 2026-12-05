@@ -96,6 +96,41 @@ class ContractController extends Controller
         return $this->redirectToTasks($request)->with('success', 'The Sejour bundle was updated.');
     }
 
+    /**
+     * Agent note on one contract for one TO (e.g. "contract not created on the
+     * platform yet"). For the Sejour bundle the note is saved on its five TOs.
+     */
+    public function updateTaskNote(Request $request, ContractTask $task)
+    {
+        $allowedPlatformIds = auth()->user()->platforms()->pluck('platforms.id');
+        abort_unless($task->is_active && $allowedPlatformIds->contains($task->platform_id), 403);
+
+        $note = trim((string) $request->validate(['agent_note' => 'nullable|string|max:500'])['agent_note']) ?: null;
+        $bundleLabels = ['DNA', 'JMT', 'PEAK', 'SUN', 'SUNQUEST'];
+        $tasks = $request->boolean('sejour_bundle') && $task->platform->platform_group === 'SEJOUR'
+            ? ContractTask::where('contract_id', $task->contract_id)->where('is_active', true)
+                ->whereIn('platform_id', $allowedPlatformIds)
+                ->whereHas('platform', fn ($platform) => $platform->where('platform_group', 'SEJOUR')->whereIn('label', $bundleLabels))
+                ->get()
+            : collect([$task]);
+
+        $tasks->each(fn ($item) => $item->update([
+            'agent_note' => $note,
+            'agent_note_by' => $note ? auth()->id() : null,
+            'agent_note_at' => $note ? now() : null,
+        ]));
+
+        ActivityLog::create([
+            'user_id' => auth()->id(),
+            'contract_id' => $task->contract_id,
+            'platform_id' => $task->platform_id,
+            'action' => $note ? 'AGENT_NOTE_SAVED' : 'AGENT_NOTE_REMOVED',
+            'details' => $note ?? '',
+        ]);
+
+        return $this->redirectToTasks($request)->with('success', $note ? 'Note saved.' : 'Note removed.');
+    }
+
     private function redirectToTasks(Request $request)
     {
         $query = [];

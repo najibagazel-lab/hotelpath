@@ -15,7 +15,7 @@ class DashboardController extends Controller
         if (auth()->user()->role === 'ENTRY_MANAGER') {
             return $this->myTasks($request);
         }
-        $contracts = Contract::with(['hotel','season','tasks.platform','tasks.assignee'])
+        $contracts = Contract::with(['hotel','season','tasks.platform','tasks.assignee','tasks.completer','tasks.noteAuthor'])
             ->where('purchase_contract_received', true)
             ->whereHas('season', fn ($season) => $season->current())
             ->whereHas('tasks', fn ($task) => $task->where('is_active', true))
